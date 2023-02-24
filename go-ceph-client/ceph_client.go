@@ -109,7 +109,10 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 		return err
 	}
 	defer res.Body.Close()
-	fmt.Println(res.Status)
+	if res.StatusCode != http.StatusOK {
+		err = fmt.Errorf("ERROR: GetDocConfig: Response = %v", res.StatusCode)
+		return
+	}
 	return
 }
 
