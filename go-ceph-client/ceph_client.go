@@ -9,11 +9,10 @@ import (
 	"io/ioutil"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 )
 
-// const addr string = "ossgatewaymanager-private"
-const addr string = "10.4.133.63"
 const storage_id_file string = "/tmp/storage_id.txt"
 
 var (
@@ -78,9 +77,17 @@ type StorageInfo struct {
 	t              bucketInfo `json:"bucketInfo"`
 }
 
-// type ObjectStorageInfo struct {
-// 	Infos []*StorageInfo
-// }
+//	type ObjectStorageInfo struct {
+//		Infos []*StorageInfo
+//	}
+func getOssHost() string {
+	content, err := ioutil.ReadFile("./config.txt")
+	if err == nil {
+		string_slice := strings.Split(string(content), ":")
+		return string_slice[1] + ":" + string_slice[2]
+	}
+	return ""
+}
 
 func NewCephClient(httpClient *http.Client) (CephClient, error) {
 	var err error
@@ -130,7 +137,7 @@ func (c *cephClient) CreateRequest(objID string, method string, url string) *htt
 	return req
 }
 
-func GetStorageId() string {
+func GetStorageId(addr string) string {
 	content, err := ioutil.ReadFile(storage_id_file)
 	if err == nil {
 		return string(content)
@@ -159,7 +166,7 @@ func GetStorageId() string {
 	return ""
 }
 
-func GetInfo(storage_id string, file string, method string) (*UploadInfo, error) {
+func GetInfo(storage_id string, file string, method string, addr string) (*UploadInfo, error) {
 	var url string
 	if method == "upload" {
 		url = "http" + "://" + addr + "/api/ossgateway/v1/upload/" + storage_id + "/" + file + "?request_method=PUT"
@@ -189,18 +196,19 @@ func GetInfo(storage_id string, file string, method string) (*UploadInfo, error)
 3、put byte to oss
 */
 func (c *cephClient) Upload(id string, data []byte) (err error) {
+	addr := getOssHost()
 	if data == nil {
 		var errorEmptyData = errors.New("data cannot be null")
 		return errorEmptyData
 	}
 
-	storage_id := GetStorageId()
+	storage_id := GetStorageId(addr)
 	if storage_id == "" {
 		fmt.Println("fail get storage id from oss")
 		var errorStorayId = errors.New("fail get storage id from oss, check  configuration")
 		return errorStorayId
 	}
-	res_info, err := GetInfo(storage_id, id, "upload")
+	res_info, err := GetInfo(storage_id, id, "upload", addr)
 	if err != nil {
 		fmt.Println("fail get put info from oss")
 		var errorGetInfo = errors.New("fail get put info from oss")
@@ -224,12 +232,13 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 }
 
 func (c *cephClient) Down(id string) (content []byte, err error) {
-	storage_id := GetStorageId()
+	addr := getOssHost()
+	storage_id := GetStorageId(addr)
 	if storage_id == "" {
 		var errorStorayId = errors.New("fail get storage id from oss")
 		return nil, errorStorayId
 	}
-	res_info, err := GetInfo(storage_id, id, "download")
+	res_info, err := GetInfo(storage_id, id, "download", addr)
 	if err != nil {
 		fmt.Println("fail get download info from oss")
 		var errorGetInfo = errors.New("fail get download info from oss")
