@@ -1,0 +1,1 @@
+ossgatewayPrivateHost:ossgatewaymanager-private:9002

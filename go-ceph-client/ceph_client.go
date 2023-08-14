@@ -77,9 +77,6 @@ type StorageInfo struct {
 	t              bucketInfo `json:"bucketInfo"`
 }
 
-//	type ObjectStorageInfo struct {
-//		Infos []*StorageInfo
-//	}
 func getOssHost() string {
 	content, err := ioutil.ReadFile("./config.txt")
 	if err == nil {
@@ -196,12 +193,15 @@ func GetInfo(storage_id string, file string, method string, addr string) (*Uploa
 3、put byte to oss
 */
 func (c *cephClient) Upload(id string, data []byte) (err error) {
-	addr := getOssHost()
 	if data == nil {
 		var errorEmptyData = errors.New("data cannot be null")
 		return errorEmptyData
 	}
-
+	addr := getOssHost()
+	if addr == "" {
+		var errorConfig = errors.New("fail get addr from config")
+		return errorConfig
+	}
 	storage_id := GetStorageId(addr)
 	if storage_id == "" {
 		fmt.Println("fail get storage id from oss")
@@ -233,6 +233,10 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 
 func (c *cephClient) Down(id string) (content []byte, err error) {
 	addr := getOssHost()
+	if addr == "" {
+		var errorConfig = errors.New("fail get addr from config")
+		return nil, errorConfig
+	}
 	storage_id := GetStorageId(addr)
 	if storage_id == "" {
 		var errorStorayId = errors.New("fail get storage id from oss")
