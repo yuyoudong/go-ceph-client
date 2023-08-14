@@ -31,11 +31,18 @@ func main() {
 		return
 	}
 	// upload file
-	// f, _ := ioutil.ReadFile("./README.md")
+	f, _ := ioutil.ReadFile("/data/Python-3.8.6.tgz")
+	// id := "abcdefg.sh"
 	id := uuid.New().String()
-	// client.Upload(id, f)
+	s1 := time.Now()
+	client.Upload(id, f)
+	tc := time.Since(s1) //计算耗时
+	fmt.Printf("upload time cost = %v\n", tc)
 
 	// down file
-	f, _ := client.Down(id)
-	ioutil.WriteFile("id", f, fs.FileMode(os.O_RDWR))
+	s2 := time.Now()
+	f, _ = client.Down(id)
+	tc2 := time.Since(s2) //计算耗时
+	fmt.Printf("down time cost = %v\n", tc2)
+	ioutil.WriteFile("python.tar.gz", f, fs.FileMode(os.O_RDWR))
 }
