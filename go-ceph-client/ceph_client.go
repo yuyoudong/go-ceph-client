@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"io/ioutil"
 	"net/http"
 	"os"
@@ -135,10 +134,6 @@ func (c *cephClient) CreateRequest(objID string, method string, url string) *htt
 }
 
 func GetStorageId(addr string) string {
-	content, err := ioutil.ReadFile(storage_id_file)
-	if err == nil {
-		return string(content)
-	}
 	url := "http" + "://" + addr + "/api/ossgateway/v1/objectstorageinfo?isCache=false"
 	client := &http.Client{}
 	reqest, _ := http.NewRequest("GET", url, nil)
@@ -155,8 +150,6 @@ func GetStorageId(addr string) string {
 	}
 	for i := range res {
 		if res[i].IsDefault == true && res[i].t.Name == "afstorage" || res[i].App == "af" {
-			fmt.Println(res[i].StorageId)
-			ioutil.WriteFile(storage_id_file, []byte(res[i].StorageId), fs.FileMode(os.O_RDWR))
 			return res[i].StorageId
 		}
 	}
