@@ -5,13 +5,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"io/ioutil"
 	"net/http"
 	"os"
 	"sync"
 )
 
-const addr string = "ossgatewaymanager-private" //addr:= "10.4.133.63"
+// const addr string = "ossgatewaymanager-private"
+const addr string = "10.4.133.63"
+const storage_id_file string = "/tmp/storage_id.txt"
 
 var (
 	cephClientOnce      sync.Once
@@ -128,11 +131,16 @@ func (c *cephClient) CreateRequest(objID string, method string, url string) *htt
 }
 
 func GetStorageId() string {
+	content, err := ioutil.ReadFile(storage_id_file)
+	if err == nil {
+		return string(content)
+	}
 	url := "http" + "://" + addr + "/api/ossgateway/v1/objectstorageinfo?isCache=false"
 	client := &http.Client{}
 	reqest, _ := http.NewRequest("GET", url, nil)
 	resp, err := client.Do(reqest)
 	if err != nil {
+		fmt.Println(err)
 		return ""
 	}
 	defer resp.Body.Close()
@@ -143,6 +151,8 @@ func GetStorageId() string {
 	}
 	for i := range res {
 		if res[i].IsDefault == true && res[i].t.Name == "afstorage" || res[i].App == "af" {
+			fmt.Println(res[i].StorageId)
+			ioutil.WriteFile(storage_id_file, []byte(res[i].StorageId), fs.FileMode(os.O_RDWR))
 			return res[i].StorageId
 		}
 	}
@@ -183,6 +193,7 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 		var errorEmptyData = errors.New("data cannot be null")
 		return errorEmptyData
 	}
+
 	storage_id := GetStorageId()
 	if storage_id == "" {
 		fmt.Println("fail get storage id from oss")
