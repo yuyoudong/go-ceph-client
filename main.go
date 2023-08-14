@@ -31,7 +31,7 @@ func main() {
 		return
 	}
 	// upload file
-	f, _ := ioutil.ReadFile("/data/Python-3.8.6.tgz")
+	f, _ := ioutil.ReadFile("./README.md")
 	// id := "abcdefg.sh"
 	id := uuid.New().String()
 	s1 := time.Now()
@@ -44,5 +44,5 @@ func main() {
 	f, _ = client.Down(id)
 	tc2 := time.Since(s2) //计算耗时
 	fmt.Printf("down time cost = %v\n", tc2)
-	ioutil.WriteFile("python.tar.gz", f, fs.FileMode(os.O_RDWR))
+	ioutil.WriteFile("id", f, fs.FileMode(os.O_RDWR))
 }

@@ -11,6 +11,8 @@ import (
 	"sync"
 )
 
+const addr string = "ossgatewaymanager-private" //addr:= "10.4.133.63"
+
 var (
 	cephClientOnce      sync.Once
 	cephClientSingleton CephClient
@@ -19,6 +21,20 @@ var (
 type CephClient interface {
 	Upload(id string, data []byte) (err error)
 	Down(id string) (data []byte, err error)
+}
+
+type FormField struct{}
+
+type Headers struct {
+	Authorization string `json:"Authorization"`
+	ContentType   string `json:"Content-Type"`
+	XAmzDate      string `json:"x-amz-date"`
+}
+type UploadInfo struct {
+	FormField FormField `json:"form_field"`
+	Headers   Headers   `json:"headers"`
+	Method    string    `json:"method"`
+	Url       string    `json:"url"`
 }
 
 type cephClient struct {
@@ -112,7 +128,6 @@ func (c *cephClient) CreateRequest(objID string, method string, url string) *htt
 }
 
 func GetStorageId() string {
-	addr := "10.4.133.63"
 	url := "http" + "://" + addr + "/api/ossgateway/v1/objectstorageinfo?isCache=false"
 	client := &http.Client{}
 	reqest, _ := http.NewRequest("GET", url, nil)
@@ -127,28 +142,14 @@ func GetStorageId() string {
 		return ""
 	}
 	for i := range res {
-		if res[i].App == "af" {
+		if res[i].IsDefault == true && res[i].t.Name == "afstorage" || res[i].App == "af" {
 			return res[i].StorageId
 		}
 	}
 	return ""
 }
 
-type FormField struct{}
-type Headers struct {
-	Authorization string `json:"Authorization"`
-	ContentType   string `json:"Content-Type"`
-	XAmzDate      string `json:"x-amz-date"`
-}
-type UploadInfo struct {
-	FormField FormField `json:"form_field"`
-	Headers   Headers   `json:"headers"`
-	Method    string    `json:"method"`
-	Url       string    `json:"url"`
-}
-
 func GetInfo(storage_id string, file string, method string) (*UploadInfo, error) {
-	addr := "10.4.133.63"
 	var url string
 	if method == "upload" {
 		url = "http" + "://" + addr + "/api/ossgateway/v1/upload/" + storage_id + "/" + file + "?request_method=PUT"
@@ -157,11 +158,9 @@ func GetInfo(storage_id string, file string, method string) (*UploadInfo, error)
 	} else {
 		return nil, errors.New("get info only support get or head")
 	}
-	fmt.Println(url)
 	client := &http.Client{}
 	reqest, _ := http.NewRequest("GET", url, nil)
 	resp, err := client.Do(reqest)
-	fmt.Println(resp)
 	if err != nil {
 		return nil, err
 	}
@@ -187,7 +186,7 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 	storage_id := GetStorageId()
 	if storage_id == "" {
 		fmt.Println("fail get storage id from oss")
-		var errorStorayId = errors.New("fail get storage id from oss")
+		var errorStorayId = errors.New("fail get storage id from oss, check  configuration")
 		return errorStorayId
 	}
 	res_info, err := GetInfo(storage_id, id, "upload")
@@ -198,7 +197,6 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 	}
 	req := c.CreateRequest(id, res_info.Method, res_info.Url)
 	req.ContentLength = int64(len(data))
-	fmt.Println(len(data))
 	body := bytes.NewBuffer(data)
 	req.Body = ioutil.NopCloser(body)
 	c.SignRequest(req, res_info)
@@ -206,41 +204,13 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 	if err != nil {
 		return err
 	}
-	fmt.Println(res.StatusCode)
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
 		err = fmt.Errorf("ERROR: GetDocConfig: Response = %v", res.StatusCode)
 		return
 	}
-	fmt.Println("上传完毕")
 	return
 }
-
-// id UUIDV4
-// The unique identifier for the storage object id
-// content store object content
-//
-//	func (c *cephClient) Upload(id string, data []byte) (err error) {
-//		if data == nil {
-//			var errorEmptyData = errors.New("data cannot be null")
-//			return errorEmptyData
-//		}
-//		req := c.CreateRequest(id, http.MethodPut)
-//		req.ContentLength = int64(len(data))
-//		body := bytes.NewBuffer(data)
-//		req.Body = ioutil.NopCloser(body)
-//		c.SignRequest(req)
-//		res, err := c.httpClient.Do(req)
-//		if err != nil {
-//			return err
-//		}
-//		defer res.Body.Close()
-//		if res.StatusCode != http.StatusOK {
-//			err = fmt.Errorf("ERROR: GetDocConfig: Response = %v", res.StatusCode)
-//			return
-//		}
-//		return
-//	}
 
 func (c *cephClient) Down(id string) (content []byte, err error) {
 	storage_id := GetStorageId()
@@ -259,12 +229,17 @@ func (c *cephClient) Down(id string) (content []byte, err error) {
 	c.SignRequest(req, res_info)
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		err = fmt.Errorf("ERROR: GetDocConfig: Response = %v", resp.StatusCode)
-		return
+		return nil, err
 	}
-	return ioutil.ReadAll(resp.Body)
+	body, _ := ioutil.ReadAll(resp.Body)
+	if len(body) == 0 {
+		err = fmt.Errorf("ERROR: get bytes length is 0, check file is exist")
+		return nil, err
+	}
+	return body, err
 }
