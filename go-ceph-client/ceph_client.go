@@ -8,11 +8,10 @@ import (
 	"io/ioutil"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 )
-
-const storage_id_file string = "/tmp/storage_id.txt"
 
 var (
 	cephClientOnce      sync.Once
@@ -39,11 +38,11 @@ type UploadInfo struct {
 }
 
 type cephClient struct {
-	addr       string // ceph addr
-	protocol   string // ceph protocol
-	ak         string // ceph Access Key ID
-	sk         string // ceph Secret Access Key
-	bucket     string // ceph bucket
+	addr       string // oss addr
+	protocol   string // oss protocol
+	is_default string // oss_is_default
+	bucket     string // oss bucket
+	app        string // oss app
 	httpClient *http.Client
 }
 
@@ -88,32 +87,33 @@ func getOssHost() string {
 func NewCephClient(httpClient *http.Client) (CephClient, error) {
 	var err error
 	cephClientOnce.Do(func() {
-		var addr, protocol, ak, sk, bucket string
-		if addr = os.Getenv("CEPH_HOST"); addr == "" {
-			err = errors.New("need to set $CEPH_HOST")
+		var app, addr, protocol, is_default, bucket string
+		if app = os.Getenv("OSS_APP"); app == "" {
+			err = errors.New("need to set $OSS_APP")
 			return
 		}
-		if protocol = os.Getenv("CEPH_PROTOCOL"); protocol == "" {
-			err = errors.New("need to set $CEPH_PROTOCOL")
+		if addr = os.Getenv("OSS_HOST"); addr == "" {
+			err = errors.New("need to set $OSS_HOST")
 			return
 		}
-		if ak = os.Getenv("CEPH_ACCESS_KEY"); ak == "" {
-			err = errors.New("need to set $CEPH_ACCESS_KEY")
+		if protocol = os.Getenv("OSS_PROTOCOL"); protocol == "" {
+			err = errors.New("need to set $OSS_PROTOCOL")
 			return
 		}
-		if sk = os.Getenv("CEPH_SECRET_ACCESS_KEY"); sk == "" {
-			err = errors.New("need to set $CEPH_SECRET_ACCESS_KEY")
+
+		if is_default = os.Getenv("OSS_IS_DEFAULT"); is_default == "" {
+			err = errors.New("need to set $IS_DEFAULT")
 			return
 		}
-		if bucket = os.Getenv("CEPH_BUCKET"); bucket == "" {
-			err = errors.New("need to set $CEPH_BUCKET")
+		if bucket = os.Getenv("OSS_BUCKET"); bucket == "" {
+			err = errors.New("need to set $BUCKET")
 			return
 		}
 		cephClientSingleton = &cephClient{
+			app:        app,
 			addr:       addr,
 			protocol:   protocol,
-			ak:         ak,
-			sk:         sk,
+			is_default: is_default,
 			bucket:     bucket,
 			httpClient: httpClient,
 		}
@@ -133,8 +133,8 @@ func (c *cephClient) CreateRequest(objID string, method string, url string) *htt
 	return req
 }
 
-func GetStorageId(addr string) string {
-	url := "http" + "://" + addr + "/api/ossgateway/v1/objectstorageinfo?isCache=false"
+func GetStorageId(addr string, isDefault string, app string, bucket string, protocol string) string {
+	url := protocol + "://" + addr + "/api/ossgateway/v1/objectstorageinfo?isCache=false"
 	client := &http.Client{}
 	reqest, _ := http.NewRequest("GET", url, nil)
 	resp, err := client.Do(reqest)
@@ -149,7 +149,8 @@ func GetStorageId(addr string) string {
 		return ""
 	}
 	for i := range res {
-		if res[i].IsDefault == true && res[i].t.Name == "afstorage" || res[i].App == "af" {
+		is_defalut := strconv.FormatBool(res[i].IsDefault)
+		if is_defalut == isDefault && res[i].t.Name == bucket || res[i].App == app {
 			return res[i].StorageId
 		}
 	}
@@ -190,12 +191,16 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 		var errorEmptyData = errors.New("data cannot be null")
 		return errorEmptyData
 	}
-	addr := getOssHost()
+	addr := c.addr
+	isDefault := c.is_default
+	app := c.app
+	bucket := c.bucket
+	protocol := c.protocol
 	if addr == "" {
 		var errorConfig = errors.New("fail get addr from config")
 		return errorConfig
 	}
-	storage_id := GetStorageId(addr)
+	storage_id := GetStorageId(addr, isDefault, app, bucket, protocol)
 	if storage_id == "" {
 		fmt.Println("fail get storage id from oss")
 		var errorStorayId = errors.New("fail get storage id from oss, check  configuration")
@@ -225,12 +230,16 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 }
 
 func (c *cephClient) Down(id string) (content []byte, err error) {
-	addr := getOssHost()
+	addr := c.addr
 	if addr == "" {
 		var errorConfig = errors.New("fail get addr from config")
 		return nil, errorConfig
 	}
-	storage_id := GetStorageId(addr)
+	isDefault := c.is_default
+	app := c.app
+	bucket := c.bucket
+	protocol := c.protocol
+	storage_id := GetStorageId(addr, isDefault, app, bucket, protocol)
 	if storage_id == "" {
 		var errorStorayId = errors.New("fail get storage id from oss")
 		return nil, errorStorayId
