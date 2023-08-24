@@ -262,10 +262,5 @@ func (c *cephClient) Down(id string) (content []byte, err error) {
 		err = fmt.Errorf("ERROR: GetDocConfig: Response = %v", resp.StatusCode)
 		return nil, err
 	}
-	body, _ := ioutil.ReadAll(resp.Body)
-	if len(body) == 0 {
-		err = fmt.Errorf("ERROR: get bytes length is 0, check file is exist")
-		return nil, err
-	}
-	return body, err
+	return ioutil.ReadAll(resp.Body)
 }
