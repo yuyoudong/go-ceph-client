@@ -226,7 +226,7 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 	defer res.Body.Close()
 
 	respContent, _ := ioutil.ReadAll(res.Body)
-	fmt.Printf("Upload respnse body %v", respContent)
+	fmt.Printf("Upload respnse body %v", string(respContent))
 
 	if res.StatusCode != http.StatusOK {
 		err = fmt.Errorf("ERROR: GetDocConfig: Response = %v", res.StatusCode)
