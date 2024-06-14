@@ -166,6 +166,7 @@ func GetInfo(storage_id string, file string, method string, addr string) (*Uploa
 	} else {
 		return nil, errors.New("get info only support get or head")
 	}
+	fmt.Printf("storage url %v", url)
 	client := &http.Client{}
 	reqest, _ := http.NewRequest("GET", url, nil)
 	resp, err := client.Do(reqest)
@@ -174,6 +175,7 @@ func GetInfo(storage_id string, file string, method string, addr string) (*Uploa
 	}
 	defer resp.Body.Close()
 	body, _ := ioutil.ReadAll(resp.Body)
+	fmt.Printf("ossgateway response %v", string(body))
 	res := new(UploadInfo)
 	if err = json.Unmarshal(body, res); err != nil {
 		return nil, err
@@ -222,6 +224,10 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 		return err
 	}
 	defer res.Body.Close()
+
+	respContent, _ := ioutil.ReadAll(res.Body)
+	fmt.Printf("Upload respnse body %v", respContent)
+
 	if res.StatusCode != http.StatusOK {
 		err = fmt.Errorf("ERROR: GetDocConfig: Response = %v", res.StatusCode)
 		return
