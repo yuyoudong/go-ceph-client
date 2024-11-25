@@ -192,6 +192,7 @@ func GetInfo(storage_id string, file string, method string, addr string) (*Uploa
 func (c *cephClient) Upload(id string, data []byte) (err error) {
 	if data == nil {
 		var errorEmptyData = errors.New("data cannot be null")
+		fmt.Printf("id %v, data cannot be null %v", id, string(data))
 		return errorEmptyData
 	}
 	addr := c.addr
@@ -201,11 +202,12 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 	protocol := c.protocol
 	if addr == "" {
 		var errorConfig = errors.New("fail get addr from config")
+		fmt.Printf("id %v, err: %v", id, errorConfig)
 		return errorConfig
 	}
 	storage_id := GetStorageId(addr, isDefault, app, bucket, protocol)
 	if storage_id == "" {
-		fmt.Println("fail get storage id from oss")
+		fmt.Println("step1: addr: %v, fail get storage id from oss", addr)
 		var errorStorayId = errors.New("fail get storage id from oss, check  configuration")
 		return errorStorayId
 	}
