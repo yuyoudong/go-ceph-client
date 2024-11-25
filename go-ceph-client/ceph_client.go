@@ -139,13 +139,14 @@ func GetStorageId(addr string, isDefault string, app string, bucket string, prot
 	reqest, _ := http.NewRequest("GET", url, nil)
 	resp, err := client.Do(reqest)
 	if err != nil {
-		fmt.Println(err)
+		fmt.Printf("faild to get storage info %v err %v", url, err.Error())
 		return ""
 	}
 	defer resp.Body.Close()
 	body, err := ioutil.ReadAll(resp.Body)
 	res := make([]StorageInfo, 0)
 	if err = json.Unmarshal(body, &res); err != nil {
+		fmt.Printf("fail to unmarshal body %v, err: %v", string(body), err.Error())
 		return ""
 	}
 	for i := range res {
@@ -210,7 +211,7 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 	}
 	res_info, err := GetInfo(storage_id, id, "upload", addr)
 	if err != nil {
-		fmt.Println("fail get put info from oss")
+		fmt.Printf("fail get put info from oss,error:%v", err.Error())
 		var errorGetInfo = errors.New("fail get put info from oss")
 		return errorGetInfo
 	}
@@ -221,6 +222,7 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 	c.SignRequest(req, res_info)
 	res, err := c.httpClient.Do(req)
 	if err != nil {
+		fmt.Printf("fail to do request error:%v", err.Error())
 		return err
 	}
 	defer res.Body.Close()
@@ -252,7 +254,7 @@ func (c *cephClient) Down(id string) (content []byte, err error) {
 	}
 	res_info, err := GetInfo(storage_id, id, "download", addr)
 	if err != nil {
-		fmt.Println("fail get download info from oss")
+		fmt.Printf("fail get download info from oss error:%v", err.Error())
 		var errorGetInfo = errors.New("fail get download info from oss")
 		return nil, errorGetInfo
 	}
@@ -261,6 +263,7 @@ func (c *cephClient) Down(id string) (content []byte, err error) {
 	c.SignRequest(req, res_info)
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
+		fmt.Printf("failed to  do request error:%v", err.Error())
 		return nil, err
 	}
 	defer resp.Body.Close()
