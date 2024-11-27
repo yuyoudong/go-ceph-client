@@ -169,8 +169,9 @@ func GetInfo(storage_id string, file string, method string, addr string) (*Uploa
 	}
 	fmt.Printf("storage url %v", url)
 	client := &http.Client{}
-	reqest, _ := http.NewRequest("GET", url, nil)
-	resp, err := client.Do(reqest)
+	req, _ := http.NewRequest("GET", url, nil)
+	req.Header.Add("Content-Type", "application/json;charset=utf-8")
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}
