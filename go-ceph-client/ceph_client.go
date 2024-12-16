@@ -25,11 +25,15 @@ type CephClient interface {
 
 type FormField struct{}
 
-type Headers struct {
-	Authorization string `json:"Authorization"`
-	ContentType   string `json:"Content-Type"`
-	XAmzDate      string `json:"x-amz-date"`
-}
+// type Headers struct {
+// 	Authorization string `json:"Authorization"`
+// 	ContentType   string `json:"Content-Type"`
+// 	XAmzDate      string `json:"x-amz-date"`
+// 	XObsDate      string `json:"x-obs-date"`
+// }
+
+type Headers map[string]string
+
 type UploadInfo struct {
 	FormField FormField `json:"form_field"`
 	Headers   Headers   `json:"headers"`
@@ -123,9 +127,12 @@ func NewCephClient(httpClient *http.Client) (CephClient, error) {
 }
 
 func (c *cephClient) SignRequest(req *http.Request, info *UploadInfo) {
-	req.Header.Set("x-amz-date", info.Headers.XAmzDate)
-	req.Header.Set("Authorization", info.Headers.Authorization)
-	req.Header.Set("Content-Type", info.Headers.ContentType)
+	for k, v := range info.Headers {
+		req.Header.Set(k, v)
+	}
+	// req.Header.Set("x-amz-date", info.Headers.XAmzDate)
+	// req.Header.Set("Authorization", info.Headers.Authorization)
+	// req.Header.Set("Content-Type", info.Headers.ContentType)
 }
 
 func (c *cephClient) CreateRequest(objID string, method string, url string) *http.Request {
