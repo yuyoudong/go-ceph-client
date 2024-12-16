@@ -76,7 +76,7 @@ type StorageInfo struct {
 	HasOSSGW       bool       `json:"hasOSSGW"`
 	Enabled        bool       `json:"enabled"`
 	App            string     `json:"app"`
-	t              bucketInfo `json:"bucketInfo"`
+	T              bucketInfo `json:"bucketInfo"`
 }
 
 func getOssHost() string {
@@ -158,7 +158,7 @@ func GetStorageId(addr string, isDefault string, app string, bucket string, prot
 	}
 	for i := range res {
 		is_defalut := strconv.FormatBool(res[i].IsDefault)
-		if is_defalut == isDefault && res[i].t.Name == bucket || res[i].App == app {
+		if is_defalut == isDefault && res[i].T.Name == bucket || res[i].App == app {
 			return res[i].StorageId
 		}
 	}
