@@ -8,9 +8,11 @@ import (
 	"io/ioutil"
 	"net/http"
 	"os"
+	"path"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 var (
@@ -21,6 +23,8 @@ var (
 type CephClient interface {
 	Upload(id string, data []byte) (err error)
 	Down(id string) (data []byte, err error)
+
+	Preview(id, fileName string) (info *UploadInfo, err error)
 }
 
 type FormField struct{}
@@ -165,19 +169,33 @@ func GetStorageId(addr string, isDefault string, app string, bucket string, prot
 	return ""
 }
 
-func GetInfo(storage_id string, file string, method string, addr string) (*UploadInfo, error) {
+func GetInfo(storage_id string, file string, method string, addr string, fileName string) (*UploadInfo, error) {
 	var url string
 	if method == "upload" {
 		url = "http" + "://" + addr + "/api/ossgateway/v1/upload/" + storage_id + "/" + file + "?request_method=PUT"
 	} else if method == "download" {
-		url = "http" + "://" + addr + "/api/ossgateway/v1/" + "download/" + storage_id + "/" + file
+		url = "http" + "://" + addr + "/api/ossgateway/v1/download/" + storage_id + "/" + file
+	} else if method == "preview" {
+		expire_time := fmt.Sprintf("%d", time.Now().Add(24*time.Hour).Unix())
+		url = "http" + "://" + addr + "/api/ossgateway/v1/download/" + storage_id + "/" + file + "?type=query_string&Expires=" + expire_time + "&save_name=" + fileName
 	} else {
 		return nil, errors.New("get info only support get or head")
 	}
 	fmt.Printf("storage url %v", url)
 	client := &http.Client{}
 	req, _ := http.NewRequest("GET", url, nil)
-	req.Header.Add("Content-Type", "application/json;charset=utf-8")
+	// 预览时，safari直接播放mp3音频和mp4视频，需要存储返回的content-type明确为audio/mp3和video/mp4；此处需要判断
+	if method == "preview" {
+		if strings.ToLower(GetExtendName(fileName)) == ".mp4" {
+			req.Header.Add("response-content-type", "video/mp4")
+		} else if strings.ToLower(GetExtendName(fileName)) == ".mp3" {
+			req.Header.Add("response-content-type", "audio/mp3")
+		} else {
+			req.Header.Add("Content-Type", "application/json;charset=utf-8")
+		}
+	} else {
+		req.Header.Add("Content-Type", "application/json;charset=utf-8")
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -219,7 +237,7 @@ func (c *cephClient) Upload(id string, data []byte) (err error) {
 		var errorStorayId = errors.New("fail get storage id from oss, check  configuration")
 		return errorStorayId
 	}
-	res_info, err := GetInfo(storage_id, id, "upload", addr)
+	res_info, err := GetInfo(storage_id, id, "upload", addr, "")
 	if err != nil {
 		fmt.Printf("fail get put info from oss,error:%v", err.Error())
 		var errorGetInfo = errors.New("fail get put info from oss")
@@ -262,7 +280,7 @@ func (c *cephClient) Down(id string) (content []byte, err error) {
 		var errorStorayId = errors.New("fail get storage id from oss")
 		return nil, errorStorayId
 	}
-	res_info, err := GetInfo(storage_id, id, "download", addr)
+	res_info, err := GetInfo(storage_id, id, "download", addr, "")
 	if err != nil {
 		fmt.Printf("fail get download info from oss error:%v", err.Error())
 		var errorGetInfo = errors.New("fail get download info from oss")
@@ -282,4 +300,42 @@ func (c *cephClient) Down(id string) (content []byte, err error) {
 		return nil, err
 	}
 	return ioutil.ReadAll(resp.Body)
+}
+
+func (c *cephClient) Preview(id, saveName string) (info *UploadInfo, err error) {
+	addr := c.addr
+	if addr == "" {
+		var errorConfig = errors.New("fail get addr from config")
+		return nil, errorConfig
+	}
+	isDefault := c.is_default
+	app := c.app
+	bucket := c.bucket
+	protocol := c.protocol
+	storage_id := GetStorageId(addr, isDefault, app, bucket, protocol)
+	if storage_id == "" {
+		var errorStorayId = errors.New("fail get storage id from oss")
+		return nil, errorStorayId
+	}
+	res_info, err := GetInfo(storage_id, id, "preview", addr, saveName)
+	if err != nil {
+		fmt.Printf("fail get preview info from oss error:%v", err.Error())
+		var errorGetInfo = errors.New("fail get preview info from oss")
+		return nil, errorGetInfo
+	}
+
+	return res_info, nil
+}
+
+func GetExtendName(filePath string) (extName string) {
+	filenameWithSuffix := path.Base(path.Clean(filePath))
+	extName = path.Ext(filenameWithSuffix)
+	if extName != ".gz" {
+		return
+	}
+	ext := path.Ext(strings.TrimSuffix(filenameWithSuffix, extName))
+	if ext == ".tar" {
+		extName = ".tar.gz"
+	}
+	return
 }
