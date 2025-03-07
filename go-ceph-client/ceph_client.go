@@ -23,8 +23,8 @@ var (
 type CephClient interface {
 	Upload(id string, data []byte) (err error)
 	Down(id string) (data []byte, err error)
-
 	Preview(id, fileName string) (info *UploadInfo, err error)
+	Delete(id string) (data []byte, err error)
 }
 
 type FormField struct{}
@@ -178,6 +178,8 @@ func GetInfo(storage_id string, file string, method string, addr string, fileNam
 	} else if method == "preview" {
 		expireTime := fmt.Sprintf("%d", time.Now().Add(24*time.Hour).Unix())
 		url = "http" + "://" + addr + "/api/ossgateway/v1/download/" + storage_id + "/" + file + "?type=query_string&Expires=" + expireTime
+	} else if method == "delete" {
+		url = "http" + "://" + addr + "/api/ossgateway/v1/delete/" + storage_id + "/" + file
 	} else {
 		return nil, errors.New("get info only support get or head")
 	}
@@ -340,4 +342,41 @@ func GetExtendName(filePath string) (extName string) {
 		extName = ".tar.gz"
 	}
 	return
+}
+
+func (c *cephClient) Delete(id string) (content []byte, err error) {
+	addr := c.addr
+	if addr == "" {
+		var errorConfig = errors.New("fail get addr from config")
+		return nil, errorConfig
+	}
+	isDefault := c.is_default
+	app := c.app
+	bucket := c.bucket
+	protocol := c.protocol
+	storage_id := GetStorageId(addr, isDefault, app, bucket, protocol)
+	if storage_id == "" {
+		var errorStorayId = errors.New("fail get storage id from oss")
+		return nil, errorStorayId
+	}
+	res_info, err := GetInfo(storage_id, id, "delete", addr, "")
+	if err != nil {
+		fmt.Printf("fail get delete info from oss error:%v", err.Error())
+		var errorGetInfo = errors.New("fail get delete info from oss")
+		return nil, errorGetInfo
+	}
+
+	req := c.CreateRequest(id, res_info.Method, res_info.Url)
+	c.SignRequest(req, res_info)
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		fmt.Printf("failed to  do request error:%v", err.Error())
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		err = fmt.Errorf("ERROR: GetDocConfig: Response = %v", resp.StatusCode)
+		return nil, err
+	}
+	return ioutil.ReadAll(resp.Body)
 }
