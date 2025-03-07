@@ -24,7 +24,7 @@ type CephClient interface {
 	Upload(id string, data []byte) (err error)
 	Down(id string) (data []byte, err error)
 	Preview(id, fileName string) (info *UploadInfo, err error)
-	Delete(id string) (data []byte, err error)
+	Delete(id string) (err error)
 }
 
 type FormField struct{}
@@ -342,11 +342,11 @@ func GetExtendName(filePath string) (extName string) {
 	return
 }
 
-func (c *cephClient) Delete(id string) (content []byte, err error) {
+func (c *cephClient) Delete(id string) (err error) {
 	addr := c.addr
 	if addr == "" {
 		var errorConfig = errors.New("fail get addr from config")
-		return nil, errorConfig
+		return errorConfig
 	}
 	isDefault := c.is_default
 	app := c.app
@@ -355,13 +355,13 @@ func (c *cephClient) Delete(id string) (content []byte, err error) {
 	storage_id := GetStorageId(addr, isDefault, app, bucket, protocol)
 	if storage_id == "" {
 		var errorStorayId = errors.New("fail get storage id from oss")
-		return nil, errorStorayId
+		return errorStorayId
 	}
 	res_info, err := GetInfo(storage_id, id, "delete", addr, "")
 	if err != nil {
 		fmt.Printf("fail get delete info from oss error:%v", err.Error())
 		var errorGetInfo = errors.New("fail get delete info from oss")
-		return nil, errorGetInfo
+		return errorGetInfo
 	}
 
 	req := c.CreateRequest(id, res_info.Method, res_info.Url)
@@ -369,12 +369,12 @@ func (c *cephClient) Delete(id string) (content []byte, err error) {
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		fmt.Printf("failed to  do request error:%v", err.Error())
-		return nil, err
+		return err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		err = fmt.Errorf("ERROR: GetDocConfig: Response = %v", resp.StatusCode)
-		return nil, err
+		return err
 	}
-	return ioutil.ReadAll(resp.Body)
+	return
 }
