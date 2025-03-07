@@ -176,8 +176,8 @@ func GetInfo(storage_id string, file string, method string, addr string, fileNam
 	} else if method == "download" {
 		url = "http" + "://" + addr + "/api/ossgateway/v1/download/" + storage_id + "/" + file
 	} else if method == "preview" {
-		expire_time := fmt.Sprintf("%d", time.Now().Add(24*time.Hour).Unix())
-		url = "http" + "://" + addr + "/api/ossgateway/v1/download/" + storage_id + "/" + file + "?type=query_string&Expires=" + expire_time + "&save_name=" + fileName
+		expireTime := fmt.Sprintf("%d", time.Now().Add(24*time.Hour).Unix())
+		url = "http" + "://" + addr + "/api/ossgateway/v1/download/" + storage_id + "/" + file + "?type=query_string&Expires=" + expireTime
 	} else {
 		return nil, errors.New("get info only support get or head")
 	}
