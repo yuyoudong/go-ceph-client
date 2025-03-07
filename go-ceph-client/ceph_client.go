@@ -177,7 +177,7 @@ func GetInfo(storage_id string, file string, method string, addr string, fileNam
 		url = "http" + "://" + addr + "/api/ossgateway/v1/download/" + storage_id + "/" + file
 	} else if method == "preview" {
 		expireTime := fmt.Sprintf("%d", time.Now().Add(24*time.Hour).Unix())
-		url = "http" + "://" + addr + "/api/ossgateway/v1/download/" + storage_id + "/" + file + "?type=query_string&Expires=" + expireTime + "&response-content-disposition=inline"
+		url = "http" + "://" + addr + "/api/ossgateway/v1/download/" + storage_id + "/" + file + "?type=query_string&Expires=" + expireTime + "&response-content-disposition=inline&response-content-type=application/pdf"
 	} else if method == "delete" {
 		url = "http" + "://" + addr + "/api/ossgateway/v1/delete/" + storage_id + "/" + file
 	} else {
