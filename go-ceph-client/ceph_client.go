@@ -194,7 +194,7 @@ func GetInfo(storage_id string, file string, method string, addr string, fileNam
 			req.Header.Add("response-content-type", "audio/mp3")
 		} else {
 			req.Header.Add("response-content-type", "application/pdf")
-			req.Header.Add("Content-Type", "application/json;charset=utf-8")
+			req.Header.Add("response-content-disposition", "inline")
 		}
 	} else {
 		req.Header.Add("Content-Type", "application/json;charset=utf-8")
