@@ -191,6 +191,8 @@ func GetInfo(storage_id string, file string, method string, addr string, fileNam
 		} else if strings.ToLower(GetExtendName(fileName)) == ".mp3" {
 			req.Header.Add("response-content-type", "audio/mp3")
 		} else {
+			req.Header.Add("response-content-type", "application/pdf")
+			req.Header.Add("response-content-disposition", "inline; filename*=utf-8")
 			req.Header.Add("Content-Type", "application/json;charset=utf-8")
 		}
 	} else {
