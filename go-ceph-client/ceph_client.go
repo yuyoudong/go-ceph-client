@@ -177,7 +177,7 @@ func GetInfo(storage_id string, file string, method string, addr string, fileNam
 		url = "http" + "://" + addr + "/api/ossgateway/v1/download/" + storage_id + "/" + file
 	} else if method == "preview" {
 		expireTime := fmt.Sprintf("%d", time.Now().Add(24*time.Hour).Unix())
-		url = "http" + "://" + addr + "/api/ossgateway/v1/download/" + storage_id + "/" + file + "?type=query_string&Expires=" + expireTime
+		url = "http" + "://" + addr + "/api/ossgateway/v1/download/" + storage_id + "/" + file + "?type=query_string&Expires=" + expireTime + "&response-content-disposition=inline"
 	} else if method == "delete" {
 		url = "http" + "://" + addr + "/api/ossgateway/v1/delete/" + storage_id + "/" + file
 	} else {
@@ -193,8 +193,9 @@ func GetInfo(storage_id string, file string, method string, addr string, fileNam
 		} else if strings.ToLower(GetExtendName(fileName)) == ".mp3" {
 			req.Header.Add("response-content-type", "audio/mp3")
 		} else {
-			req.Header.Add("response-content-type", "application/pdf")
-			req.Header.Add("response-content-disposition", "inline")
+			//req.Header.Add("response-content-type", "application/pdf")
+			//req.Header.Add("response-content-disposition", "inline")
+			req.Header.Add("Content-Type", "application/json;charset=utf-8")
 		}
 	} else {
 		req.Header.Add("Content-Type", "application/json;charset=utf-8")
