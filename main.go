@@ -9,7 +9,7 @@ import (
 	"os"
 	"time"
 
-	gocephclient "devops.aishu.cn/AISHUDevOps/AnyFabric/_git/go-ceph-client/go-ceph-client"
+	gocephclient "github.com/yuyoudong/go-ceph-client/go-ceph-client"	
 	"github.com/google/uuid"
 )
 

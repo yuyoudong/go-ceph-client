@@ -1,4 +1,4 @@
-module devops.aishu.cn/AISHUDevOps/AnyFabric/_git/go-ceph-client
+module github.com/yuyoudong/go-ceph-client
 
 go 1.18
 
